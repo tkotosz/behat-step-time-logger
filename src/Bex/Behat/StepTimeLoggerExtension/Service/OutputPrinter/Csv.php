@@ -8,7 +8,8 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class Csv implements OutputPrinterInterface
 {
-    const FILE_NAME_PATTERN = 'step-times-%s.csv';
+    // Time and process id: parallel Behat processes finishing in the same second write separate files
+    const FILE_NAME_PATTERN = 'step-times-%s-%s.csv';
 
     /**
      * @var string
@@ -73,7 +74,7 @@ class Csv implements OutputPrinterInterface
      */
     private function getFilePath()
     {
-        $fileName = sprintf(self::FILE_NAME_PATTERN, time());
+        $fileName = sprintf(self::FILE_NAME_PATTERN, time(), getmypid());
         $path = rtrim($this->outputDirectory, DIRECTORY_SEPARATOR);
         return empty($path) ? $fileName : $path . DIRECTORY_SEPARATOR . $fileName;
     }
