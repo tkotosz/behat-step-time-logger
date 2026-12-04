@@ -34,7 +34,7 @@ jobs:
         run: composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
 
       - name: Show the Behat and Symfony versions
-        run: composer show behat/behat symfony/dependency-injection | grep -E '^(name|versions)'
+        run: composer show | grep -E '^(behat/behat|symfony/dependency-injection) '
 
       - name: Run the tests
         run: bin/behat --no-interaction --format=progress --log-step-times
