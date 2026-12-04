@@ -88,6 +88,13 @@ class StepTimeLoggerExtension implements Extension
      */
     public function load(ContainerBuilder $container, array $config): void
     {
+        // Behat doesn't resolve its parameters in extension settings: resolve %paths.base% (the project folder) here
+        $config['output_directory'] = str_replace(
+            '%paths.base%',
+            $container->getParameter('paths.base'),
+            $config['output_directory']
+        );
+
         $container->set(self::CONFIG_ID, new Config($container, $config));
 
         $container->setDefinition(self::FILESYSTEM_ID, new Definition(Filesystem::class));

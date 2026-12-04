@@ -86,6 +86,25 @@ Feature: Logging step times
     Then I should see the message "Step time log has been saved. Open at /tmp/testdirectory"
     And the csv file should contain the step "I am a developer"
 
+  Scenario: Print debug times to csv to a folder in the project
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => 'csv',
+              'output_directory' => '%paths.base%/step-times',
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then I should see the message "Step time log has been saved. Open at %working-dir%/step-times/"
+    And the csv file should contain the step "I am a developer"
+
   Scenario: Print debug times to csv and to console as well
     Given I have the configuration:
       """
