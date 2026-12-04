@@ -1,3 +1,0 @@
-default:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension: ~

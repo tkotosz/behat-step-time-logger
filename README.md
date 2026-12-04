@@ -2,16 +2,22 @@ Behat-StepTimeLoggerExtension
 =========================
 [![License](https://poser.pugx.org/bex/behat-step-time-logger/license)](https://packagist.org/packages/bex/behat-step-time-logger)
 [![Latest Stable Version](https://poser.pugx.org/bex/behat-step-time-logger/version)](https://packagist.org/packages/bex/behat-step-time-logger)
-[![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/tkotosz/behat-step-time-logger/badges/quality-score.png?b=master)](https://scrutinizer-ci.com/g/tkotosz/behat-step-time-logger/?branch=master)
-[![Build Status](https://scrutinizer-ci.com/g/tkotosz/behat-step-time-logger/badges/build.png?b=master)](https://scrutinizer-ci.com/g/tkotosz/behat-step-time-logger/build-status/master)
-[![Build Status](https://travis-ci.org/tkotosz/behat-step-time-logger.svg?branch=master)](https://travis-ci.org/tkotosz/behat-step-time-logger)
+[![CI](https://github.com/tkotosz/behat-step-time-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/behat-step-time-logger/actions/workflows/ci.yml)
 
 Behat-StepTimeLoggerExtension helps you find slow behat scenario steps by logging the step times.
+
+Requirements
+------------
+
+- PHP 8.1 or newer
+- Behat 3.17 or newer, including Behat 4
+
+For older PHP or Behat versions, use version 2 of this extension.
 
 Installation
 ------------
 
-Install by adding to your `composer.json`:
+Install it with composer:
 
 ```bash
 composer require --dev bex/behat-step-time-logger
@@ -20,44 +26,55 @@ composer require --dev bex/behat-step-time-logger
 Configuration
 -------------
 
-Enable the extension in `behat.yml` like this:
+Enable the extension in `behat.php`:
 
-```yml
-default:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension: ~
+```php
+<?php
+
+use Behat\Config\Config;
+use Behat\Config\Extension;
+use Behat\Config\Profile;
+use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+
+return (new Config())
+    ->withProfile(
+        (new Profile('default'))
+            ->withExtension(new Extension(StepTimeLoggerExtension::class))
+    );
 ```
 
-You can configure which output printer should be used:
+Behat 3 also reads `behat.yml`. Behat 4 reads only `behat.php`. In `behat.yml` the same looks like this:
+
 ```yml
 default:
   extensions:
-    Bex\Behat\StepTimeLoggerExtension:
-      output: csv # possible values: console, csv. default value: console
+    Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension: ~
 ```
 
-You can even enable both output printer at once:
+The extension has these settings. All of them are optional:
+
+```php
+new Extension(StepTimeLoggerExtension::class, [
+    // Output printers: 'console', 'csv', or both: ['console', 'csv']. Default: 'console'
+    'output' => ['console', 'csv'],
+
+    // Log the step times on every run, even without the --log-step-times flag. Default: false
+    'enabled_always' => true,
+
+    // Folder of the csv files. Default: the steptimelogger folder in the system's temp folder (for example /tmp/steptimelogger)
+    'output_directory' => '/your/path/for/the/csvfile',
+])
+```
+
+The same settings in `behat.yml`:
+
 ```yml
 default:
   extensions:
-    Bex\Behat\StepTimeLoggerExtension:
+    Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension:
       output: [console, csv]
-```
-
-You can enable the logger to run every time even if you don't use the --log-step-times flag:
-```yml
-default:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension:
       enabled_always: true
-```
-
-You can configure the output directory of the csv printer as well:
-```yml
-ci:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension:
-      output_directory: /your/path/for/the/csvfile # by default it will be saved to the /tmp/steptimelogger directory
+      output_directory: /your/path/for/the/csvfile
 ```
 
 Usage
@@ -66,24 +83,50 @@ Usage
 When debugging a particular scenario, use the `--log-step-times` flag at the cli:
 
 ```bash
-bin/behat --log-step-times
+vendor/bin/behat --log-step-times
 ```
 
-Or use the `enabled_always` config setting to run the logger every time. (See configuration section)
+Or use the `enabled_always` setting to run the logger every time. (See the configuration section)
 
 Example output
 --------------
 
 ```bash
-+------------------------+--------------+-----------------------------------------------------+
++------------------------+--------------+------------+----------------------------------------+
 | Average execution Time | Called count | Total Cost | Step name                              |
-+------------------------+--------------+-----------------------------------------------------+
++------------------------+--------------+------------+----------------------------------------+
 | 1.73161                | 2            | 3.46322    | I am on page "test-product.html"       |
 | 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price |
 | 0.05326                | 2            | 0.10652    | I should see "Add to Compare"          |
-+------------------------+--------------+-----------------------------------------------------+
++------------------------+--------------+------------+----------------------------------------+
 ```
 
 ```bash
 Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698.csv
+```
+
+Upgrading from version 2
+------------------------
+
+- Version 3 needs PHP 8.1 and Behat 3.17 or newer.
+- Behat 4 doesn't accept the short extension name `Bex\Behat\StepTimeLoggerExtension` anymore. Use the full class name
+  `Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension` (works with Behat 3 too), and move the
+  configuration to `behat.php`.
+- The csv files are written in standard csv format: a backslash in a step name is no longer an escape character.
+
+Development
+-----------
+
+The tests run Behat with this extension on small test projects. Run them with Docker:
+
+```bash
+docker compose run --rm php composer update
+docker compose run --rm php bin/behat
+```
+
+Choose another PHP version with `PHP_VERSION`, for example the oldest supported one with the oldest dependencies:
+
+```bash
+PHP_VERSION=8.1 docker compose run --rm php composer update --prefer-lowest
+PHP_VERSION=8.1 docker compose run --rm php bin/behat
 ```

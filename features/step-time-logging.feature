@@ -17,22 +17,18 @@ Feature: Logging step times
       """
       <?php
       use Behat\Behat\Context\Context;
-      use Behat\Behat\Context\SnippetAcceptingContext;
-      class FeatureContext implements Context, SnippetAcceptingContext
+      use Behat\Step\Given;
+      class FeatureContext implements Context
       {
-          /**
-           * @Given I am a developer
-           */
+          #[Given('I am a developer')]
           function iAmADeveloper()
           {
               return true;
           }
-          /**
-           * @Given I have a step which runs for :time s
-           */
+          #[Given('I have a step which runs for :time s')]
           function iHaveAStepWhichRunsFor($time)
           {
-              sleep((float)$time);
+              usleep((int) ((float) $time * 1000000));
           }
       }
       """
@@ -40,9 +36,14 @@ Feature: Logging step times
   Scenario: Print debug times to console
     Given I have the configuration:
       """
-      default:
-        extensions:
-          Bex\Behat\StepTimeLoggerExtension: ~
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class))
+      );
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the step times on the console
@@ -50,10 +51,16 @@ Feature: Logging step times
   Scenario: Print debug times to csv
     Given I have the configuration:
       """
-      default:
-        extensions:
-          Bex\Behat\StepTimeLoggerExtension:
-            output: csv
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => 'csv',
+          ]))
+      );
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
@@ -61,11 +68,17 @@ Feature: Logging step times
   Scenario: Print debug times to csv to the configured folder
     Given I have the configuration:
       """
-      default:
-        extensions:
-          Bex\Behat\StepTimeLoggerExtension:
-            output: csv
-            output_directory: /tmp/testdirectory
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => 'csv',
+              'output_directory' => '/tmp/testdirectory',
+          ]))
+      );
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the message "Step time log has been saved. Open at /tmp/testdirectory"
@@ -73,10 +86,16 @@ Feature: Logging step times
   Scenario: Print debug times to csv and to console as well
     Given I have the configuration:
       """
-      default:
-        extensions:
-          Bex\Behat\StepTimeLoggerExtension:
-            output: [console, csv]
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the step times on the console
@@ -85,11 +104,17 @@ Feature: Logging step times
   Scenario: Print debug times when the enabled_always config used
     Given I have the configuration:
       """
-      default:
-        extensions:
-          Bex\Behat\StepTimeLoggerExtension:
-            enabled_always: true
-            output: csv
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'enabled_always' => true,
+              'output' => 'csv',
+          ]))
+      );
       """
     When I run Behat
     Then I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
