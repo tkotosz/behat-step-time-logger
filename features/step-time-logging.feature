@@ -231,3 +231,48 @@ Feature: Logging step times
       """
     When I run Behat with "--log-step-times --tags=@no-such-tag" parameter
     Then I should not see any step times
+
+  Scenario: Show how much a step's times vary and where it was slowest
+    Given I have the feature:
+      """
+      Feature: A step that is slow in one scenario
+      Scenario: Fast
+        Given I do some work
+      Scenario: Slow
+        Given I do some work
+      """
+    And I have the context:
+      """
+      <?php
+      use Behat\Behat\Context\Context;
+      use Behat\Step\Given;
+      class FeatureContext implements Context
+      {
+          private static $calls = 0;
+          #[Given('I do some work')]
+          function iDoSomeWork()
+          {
+              // The second call is slow
+              self::$calls++;
+              usleep(self::$calls === 2 ? 400000 : 0);
+          }
+      }
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then the console should show the step "I do some work"
+    And the csv file should show a max execution time of at least 0.4 seconds for the step "I do some work"
+    And the csv file should show a standard deviation of at least 0.15 seconds for the step "I do some work"
+    And the csv file should show the slowest run of the step "I do some work" at "features/feature.feature:5"

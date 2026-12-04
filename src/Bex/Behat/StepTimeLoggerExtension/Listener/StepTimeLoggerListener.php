@@ -61,8 +61,31 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
     public function stepFinished(AfterStepTested $event)
     {
         if ($this->config->isEnabled()) {
-            $this->stepTimeLogger->logStepFinished($event->getStep()->getText());
+            $this->stepTimeLogger->logStepFinished($event->getStep()->getText(), $this->getLocation($event));
         }
+    }
+
+    /**
+     * The step in its feature file, relative to the current folder when it's inside it: features/cart.feature:12
+     *
+     * @param AfterStepTested $event
+     *
+     * @return string|null
+     */
+    private function getLocation(AfterStepTested $event)
+    {
+        $file = $event->getFeature()->getFile();
+
+        if ($file === null) {
+            return null;
+        }
+
+        $currentFolder = getcwd() . DIRECTORY_SEPARATOR;
+        if (str_starts_with($file, $currentFolder)) {
+            $file = substr($file, strlen($currentFolder));
+        }
+
+        return $file . ':' . $event->getStep()->getLine();
     }
 
     /**
