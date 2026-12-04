@@ -47,6 +47,7 @@ Feature: Logging step times
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the step times on the console
+    And the console should show a total of 4 step executions taking at least 1.5 seconds
 
   Scenario: Print debug times to csv
     Given I have the configuration:

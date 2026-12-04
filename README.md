@@ -104,7 +104,11 @@ Example output
 | 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price |
 | 0.05326                | 2            | 0.10652    | I should see "Add to Compare"          |
 +------------------------+--------------+------------+----------------------------------------+
+|                        | 5            | 3.87791    | Total                                  |
++------------------------+--------------+------------+----------------------------------------+
 ```
+
+The last row is the total: all step executions and the time spent in them. The csv file has only the step rows.
 
 ```bash
 Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698-12345.csv
