@@ -21,7 +21,7 @@ final class StepTimeLoggerController implements Controller
      */
     public function __construct(Config $config)
     {
-        $this->config = $config;    
+        $this->config = $config;
     }
 
     /**
@@ -29,7 +29,7 @@ final class StepTimeLoggerController implements Controller
      *
      * @param SymfonyCommand $command
      */
-    public function configure(SymfonyCommand $command)
+    public function configure(SymfonyCommand $command): void
     {
         $command->addOption('--log-step-times', null, InputOption::VALUE_NONE, 'Log step times');
     }
@@ -37,10 +37,12 @@ final class StepTimeLoggerController implements Controller
     /**
      * {@inheritdoc}
      */
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output): ?int
     {
         if ($input->getOption('log-step-times')) {
             $this->config->enableLogging();
         }
+
+        return null;
     }
 }

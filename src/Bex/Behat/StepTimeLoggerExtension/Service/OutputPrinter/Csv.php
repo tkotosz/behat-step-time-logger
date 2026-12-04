@@ -57,10 +57,10 @@ class Csv implements OutputPrinterInterface
             throw new \InvalidArgumentException(sprintf('Cannot open %s for writting', $filePath));
         }
 
-        fputcsv($file, ['Average execution Time', 'Called count', 'Total Cost', 'Step name']);
+        fputcsv($file, ['Average execution Time', 'Called count', 'Total Cost', 'Step name'], ',', '"', '');
 
         foreach ($avgTimes as $stepName => $info) {
-            fputcsv($file, [$info['avg_execution_time'], $info['total_executions'], $info['total_cost'], $stepName]);
+            fputcsv($file, [$info['avg_execution_time'], $info['total_executions'], $info['total_cost'], $stepName], ',', '"', '');
         }
 
         fclose($file);

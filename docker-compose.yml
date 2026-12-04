@@ -1,0 +1,14 @@
+# Development environment. Examples:
+#   docker compose run --rm php composer update
+#   docker compose run --rm php bin/behat
+#   PHP_VERSION=8.1 docker compose run --rm php composer update --prefer-lowest
+services:
+  php:
+    build:
+      context: docker
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    image: behat-step-time-logger-php:${PHP_VERSION:-8.5}
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - .:/app
