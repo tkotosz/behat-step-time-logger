@@ -131,7 +131,7 @@ class FeatureContext implements Context
     #[Then('the console should show a total of :count step executions taking at least :seconds seconds')]
     public function theConsoleShouldShowATotal($count, $seconds)
     {
-        $pattern = '/^\|\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*Total\s*\|$/m';
+        $pattern = '/^\|\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*Total\s*\|/m';
 
         if (!preg_match($pattern, $this->getBehatOutput(), $matches)) {
             throw new RuntimeException("The console didn't show the total row.\nOutput:\n" . $this->getBehatOutput());
@@ -174,6 +174,52 @@ class FeatureContext implements Context
                 implode("\n", $stepNames)
             ));
         }
+    }
+
+    #[Then('the csv file should show the slowest run of the step :step at :location')]
+    public function theCsvFileShouldShowTheSlowestRunAt($step, $location)
+    {
+        $row = $this->findCsvRow($step);
+
+        if ($row[6] !== $location) {
+            throw new RuntimeException(sprintf('Expected the slowest run at %s, the csv file shows %s.', $location, $row[6]));
+        }
+    }
+
+    #[Then('the csv file should show a max execution time of at least :seconds seconds for the step :step')]
+    public function theCsvFileShouldShowAMaxExecutionTimeOfAtLeast($seconds, $step)
+    {
+        $row = $this->findCsvRow($step);
+
+        if ((float) $row[4] < (float) $seconds) {
+            throw new RuntimeException(sprintf('Expected a max execution time of at least %s, got %s.', $seconds, $row[4]));
+        }
+    }
+
+    #[Then('the csv file should show a standard deviation of at least :seconds seconds for the step :step')]
+    public function theCsvFileShouldShowAStandardDeviationOfAtLeast($seconds, $step)
+    {
+        $row = $this->findCsvRow($step);
+
+        if ((float) $row[5] < (float) $seconds) {
+            throw new RuntimeException(sprintf('Expected a standard deviation of at least %s, got %s.', $seconds, $row[5]));
+        }
+    }
+
+    /**
+     * @param string $step
+     *
+     * @return string[] the csv row of the step
+     */
+    private function findCsvRow($step)
+    {
+        foreach ($this->readTheSavedCsvFile() as $row) {
+            if ($row[3] === $step) {
+                return $row;
+            }
+        }
+
+        throw new RuntimeException(sprintf('The csv file did not contain the step "%s".', $step));
     }
 
     /**
