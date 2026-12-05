@@ -5,16 +5,15 @@ namespace Bex\Behat\StepTimeLoggerExtension\Service;
 class StepTimeLogger
 {
     /**
-     * @var float
+     * When the running step started, in nanoseconds from hrtime(): a monotonic clock, unaffected by system time changes
+     *
+     * @var int
      */
     private $lastStepStartTime;
 
     /**
-     * @var array
-     */
-    private $calledSteps = [];
-
-    /**
+     * The execution times of each step in seconds: step name => float[]
+     *
      * @var array
      */
     private $executionTimes = [];
@@ -26,13 +25,9 @@ class StepTimeLogger
      */
     private $slowestExecutions = [];
 
-    /**
-     * @param string $stepName
-     */
-    public function logStepStarted($stepName)
+    public function logStepStarted()
     {
-        $this->calledSteps[] = $stepName;
-        $this->lastStepStartTime = microtime(true);
+        $this->lastStepStartTime = hrtime(true);
     }
 
     /**
@@ -41,7 +36,7 @@ class StepTimeLogger
      */
     public function logStepFinished($stepName, $location = null)
     {
-        $executionTime = microtime(true) - $this->lastStepStartTime;
+        $executionTime = (hrtime(true) - $this->lastStepStartTime) / 1e9;
         $this->executionTimes[$stepName][] = $executionTime;
 
         if (!isset($this->slowestExecutions[$stepName]) || $executionTime > $this->slowestExecutions[$stepName]['time']) {
@@ -62,54 +57,39 @@ class StepTimeLogger
      */
     public function clearLogs()
     {
-        $this->calledSteps = [];
         $this->executionTimes = [];
         $this->slowestExecutions = [];
     }
 
     /**
-     * @return array
-     */
-    public function getCalledCounts()
-    {
-        return array_count_values($this->calledSteps);
-    }
-
-    /**
-     * @return array
-     */
-    public function getAvegrageExecutionTimes()
-    {
-        $avgTimes = [];
-
-        foreach ($this->executionTimes as $stepName => $executionTimes) {
-            $avgTimes[$stepName] = array_sum($executionTimes) / count($executionTimes);
-        }
-
-        arsort($avgTimes);
-
-        return $avgTimes;
-    }
-
-    /**
+     * The statistics of each step, the step with the highest total cost first. Times are in seconds, not rounded.
+     *
      * @return \Generator
      */
     public function executionInformationGenerator()
     {
+        $statistics = [];
+
         foreach ($this->executionTimes as $stepName => $executionTimes) {
             $totalExecutions = count($executionTimes);
-            $mean = array_sum($executionTimes) / $totalExecutions;
-            $avgExecutionTime = round($mean, 5);
+            $totalCost = array_sum($executionTimes);
+            $mean = $totalCost / $totalExecutions;
 
-            yield $stepName => [
-                'avg_execution_time' => $avgExecutionTime,
+            $statistics[$stepName] = [
+                'avg_execution_time' => $mean,
                 'total_executions' => $totalExecutions,
-                'total_cost' => $avgExecutionTime * $totalExecutions,
-                'max_execution_time' => round($this->slowestExecutions[$stepName]['time'], 5),
-                'standard_deviation' => round($this->standardDeviation($executionTimes, $mean), 5),
+                'total_cost' => $totalCost,
+                'max_execution_time' => $this->slowestExecutions[$stepName]['time'],
+                'standard_deviation' => $this->standardDeviation($executionTimes, $mean),
                 'slowest_at' => (string) $this->slowestExecutions[$stepName]['location'],
             ];
         }
+
+        uasort($statistics, function (array $a, array $b) {
+            return $b['total_cost'] <=> $a['total_cost'];
+        });
+
+        yield from $statistics;
     }
 
     /**

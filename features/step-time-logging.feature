@@ -355,3 +355,139 @@ Feature: Logging step times
     When I run Behat with "--log-step-times" parameter
     Then Behat should fail
     And I should see the message "Invalid output types: xml. Allowed types: console,csv"
+
+  Scenario: Count only the steps that ran
+    Given I have the feature:
+      """
+      Feature: Steps that don't run
+      Scenario: Runs
+        Given I have a step which runs for "0.3" s
+      Scenario: Skipped after a failure
+        Given I fail
+        And I have a step which runs for "0.3" s
+      Scenario: Skipped after an undefined step
+        Given I am not defined
+        And I have a step which runs for "0.3" s
+      """
+    And I have the context:
+      """
+      <?php
+      use Behat\Behat\Context\Context;
+      use Behat\Step\Given;
+      class FeatureContext implements Context
+      {
+          #[Given('I have a step which runs for :time s')]
+          function iHaveAStepWhichRunsFor($time)
+          {
+              usleep((int) ((float) $time * 1000000));
+          }
+          #[Given('I fail')]
+          function iFail()
+          {
+              throw new RuntimeException('This step fails');
+          }
+      }
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then the csv file should show the step 'I have a step which runs for "0.3" s' called 1 times
+    And the csv file should show an average between 0.3 and 0.45 seconds for the step 'I have a step which runs for "0.3" s'
+    And the csv file should show the step "I fail" called 1 times
+    And the csv file should not contain the step "I am not defined"
+
+  Scenario: No step times on a dry run
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times --dry-run" parameter
+    Then I should not see any step times
+
+  Scenario: Step hooks don't count as step time
+    Given I have the feature:
+      """
+      Feature: Slow hooks
+      Scenario:
+        Given I have a step which runs for "0.1" s
+      """
+    And I have the context:
+      """
+      <?php
+      use Behat\Behat\Context\Context;
+      use Behat\Hook\AfterStep;
+      use Behat\Hook\BeforeStep;
+      use Behat\Step\Given;
+      class FeatureContext implements Context
+      {
+          #[BeforeStep]
+          function slowBeforeStepHook()
+          {
+              usleep(200000);
+          }
+          #[AfterStep]
+          function slowAfterStepHook()
+          {
+              usleep(200000);
+          }
+          #[Given('I have a step which runs for :time s')]
+          function iHaveAStepWhichRunsFor($time)
+          {
+              usleep((int) ((float) $time * 1000000));
+          }
+      }
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then the csv file should show an average between 0.1 and 0.25 seconds for the step 'I have a step which runs for "0.1" s'
+
+  Scenario: List the steps that took the most time first, with times in seconds with 5 decimals
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then the csv file should list the steps by total cost, highest first
+    And the csv file should show the times in seconds with 5 decimals
+    And the console should show the same rows as the csv file

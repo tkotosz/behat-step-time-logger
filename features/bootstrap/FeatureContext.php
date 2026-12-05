@@ -233,8 +233,10 @@ class FeatureContext implements Context
     {
         foreach (array_slice($this->readTheSavedCsvFile(), 1) as $row) {
             $expected = (float) $row[0] * (int) $row[1];
+            // Both are rounded to 5 decimals: the average's rounding is multiplied by the called count
+            $allowedDifference = 0.000005 * ((int) $row[1] + 1);
 
-            if (abs((float) $row[2] - $expected) > 0.00001) {
+            if (abs((float) $row[2] - $expected) > $allowedDifference) {
                 throw new RuntimeException(sprintf(
                     'Expected a total cost of %s for the step "%s", got %s.',
                     $expected,
@@ -257,6 +259,40 @@ class FeatureContext implements Context
                 json_encode($consoleRows, JSON_PRETTY_PRINT),
                 json_encode($csvRows, JSON_PRETTY_PRINT)
             ));
+        }
+    }
+
+    #[Then('the csv file should not contain the step :step')]
+    public function theCsvFileShouldNotContainTheStep($step)
+    {
+        if (in_array($step, array_column($this->readTheSavedCsvFile(), 3), true)) {
+            throw new RuntimeException(sprintf('The csv file contained the step "%s".', $step));
+        }
+    }
+
+    #[Then('the csv file should list the steps by total cost, highest first')]
+    public function theCsvFileShouldListTheStepsByTotalCost()
+    {
+        $totalCosts = array_map('floatval', array_column(array_slice($this->readTheSavedCsvFile(), 1), 2));
+        $sorted = $totalCosts;
+        rsort($sorted);
+
+        if ($totalCosts !== $sorted) {
+            throw new RuntimeException('The steps are not listed by total cost, highest first: ' . implode(', ', $totalCosts));
+        }
+    }
+
+    #[Then('the csv file should show the times in seconds with 5 decimals')]
+    public function theCsvFileShouldShowTheTimesWith5Decimals()
+    {
+        $timeColumns = [0 => 'Average execution Time', 2 => 'Total Cost', 4 => 'Max execution time', 5 => 'Standard deviation'];
+
+        foreach (array_slice($this->readTheSavedCsvFile(), 1) as $row) {
+            foreach ($timeColumns as $column => $name) {
+                if (!preg_match('/^\d+\.\d{5}$/', $row[$column])) {
+                    throw new RuntimeException(sprintf('%s of the step "%s" is "%s".', $name, $row[3], $row[$column]));
+                }
+            }
         }
     }
 
