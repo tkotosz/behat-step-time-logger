@@ -128,6 +128,26 @@ class FeatureContext implements Context
         $this->iShouldSeeTheMessage('| ' . $step . ' ');
     }
 
+    #[Then('the console should show a total of :count step executions taking at least :seconds seconds')]
+    public function theConsoleShouldShowATotal($count, $seconds)
+    {
+        $pattern = '/^\|\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*Total\s*\|$/m';
+
+        if (!preg_match($pattern, $this->getBehatOutput(), $matches)) {
+            throw new RuntimeException("The console didn't show the total row.\nOutput:\n" . $this->getBehatOutput());
+        }
+
+        if ((int) $matches[1] !== (int) $count || (float) $matches[2] < (float) $seconds) {
+            throw new RuntimeException(sprintf(
+                'Expected a total of %d step executions taking at least %s seconds, got %d taking %s seconds.',
+                $count,
+                $seconds,
+                $matches[1],
+                $matches[2]
+            ));
+        }
+    }
+
     #[Then('I should not see any step times')]
     public function iShouldNotSeeAnyStepTimes()
     {
