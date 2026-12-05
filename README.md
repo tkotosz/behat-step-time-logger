@@ -9,10 +9,10 @@ Behat-StepTimeLoggerExtension helps you find slow behat scenario steps by loggin
 Requirements
 ------------
 
-- PHP 8.1 or newer
-- Behat 3.17 or newer, including Behat 4
+- PHP 8.2 or newer
+- Behat 4
 
-For older PHP or Behat versions, use version 2 of this extension.
+On Behat 3, use version 3 of this extension (PHP 8.1 and Behat 3.17 or newer). On older versions, use version 2.
 
 Installation
 ------------
@@ -43,14 +43,6 @@ return (new Config())
     );
 ```
 
-Behat 3 also reads `behat.yml`. Behat 4 reads only `behat.php`. In `behat.yml` the same looks like this:
-
-```yml
-default:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension: ~
-```
-
 The extension has these settings. All of them are optional:
 
 ```php
@@ -65,17 +57,6 @@ new Extension(StepTimeLoggerExtension::class, [
     // %paths.base% is the project folder (where the Behat configuration file is)
     'output_directory' => '%paths.base%/var/step-times',
 ])
-```
-
-The same settings in `behat.yml`:
-
-```yml
-default:
-  extensions:
-    Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension:
-      output: [console, csv]
-      enabled_always: true
-      output_directory: '%paths.base%/var/step-times'
 ```
 
 Usage
@@ -131,8 +112,18 @@ The columns, for each step:
 Times are in seconds, with 5 decimals. The last row of the console table is the total: all step executions and the time
 spent in them. The csv file has the same columns, without the total row.
 
-Upgrading from version 2
+Upgrading from version 3
 ------------------------
+
+- Version 4 needs PHP 8.2 and Behat 4. On Behat 3, keep using version 3.
+- Behat 4 reads its configuration only from `behat.php`, and accepts the extension only by its full class name (see
+  Configuration).
+- The extension's PHP classes have parameter and return types, and the files use strict types.
+
+The step times are measured and reported the same way as in version 3.
+
+Upgrading from version 2 to 3
+-----------------------------
 
 - Version 3 needs PHP 8.1 and Behat 3.17 or newer.
 - Behat 4 doesn't accept the short extension name `Bex\Behat\StepTimeLoggerExtension` anymore. Use the full class name
@@ -162,6 +153,6 @@ docker compose run --rm php bin/behat
 Choose another PHP version with `PHP_VERSION`, for example the oldest supported one with the oldest dependencies:
 
 ```bash
-PHP_VERSION=8.1 docker compose run --rm php composer update --prefer-lowest
-PHP_VERSION=8.1 docker compose run --rm php bin/behat
+PHP_VERSION=8.2 docker compose run --rm php composer update --prefer-lowest
+PHP_VERSION=8.2 docker compose run --rm php bin/behat
 ```

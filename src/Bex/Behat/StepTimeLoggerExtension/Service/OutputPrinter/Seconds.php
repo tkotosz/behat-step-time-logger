@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bex\Behat\StepTimeLoggerExtension\Service\OutputPrinter;
 
 /**
@@ -7,12 +9,7 @@ namespace Bex\Behat\StepTimeLoggerExtension\Service\OutputPrinter;
  */
 final class Seconds
 {
-    /**
-     * @param float $seconds
-     *
-     * @return string
-     */
-    public static function format($seconds)
+    public static function format(float $seconds): string
     {
         return number_format($seconds, 5, '.', '');
     }

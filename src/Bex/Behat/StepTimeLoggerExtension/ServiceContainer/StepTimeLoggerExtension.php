@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bex\Behat\StepTimeLoggerExtension\ServiceContainer;
 
 use Behat\Testwork\Cli\ServiceContainer\CliExtension;
@@ -19,47 +21,33 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * This class is the entry point of the step time logger extension
- *
- * @license http://opensource.org/licenses/MIT The MIT License
+ * The entry point of the extension: its settings and services
  */
 class StepTimeLoggerExtension implements Extension
 {
-    const CONFIG_KEY = 'steptimelogger';
+    public const CONFIG_KEY = 'steptimelogger';
 
-    const CONFIG_ID = 'bex.step_time_logger_extension.config';
-    const FILESYSTEM_ID = 'bex.step_time_logger_extension.filesystem';
-    const STEP_TIME_LOGGER_ID = 'bex.step_time_logger_extension.step_time_logger';
-    const CLI_CONTROLLER_ID = 'bex.step_time_logger_extension.cli_controller';
-    const LISTENER_ID = 'bex.step_time_logger_extension.steptimelogger_listener';
+    public const CONFIG_ID = 'bex.step_time_logger_extension.config';
+    public const FILESYSTEM_ID = 'bex.step_time_logger_extension.filesystem';
+    public const STEP_TIME_LOGGER_ID = 'bex.step_time_logger_extension.step_time_logger';
+    public const CLI_CONTROLLER_ID = 'bex.step_time_logger_extension.cli_controller';
+    public const LISTENER_ID = 'bex.step_time_logger_extension.steptimelogger_listener';
 
-    /**
-     * {@inheritdoc}
-     */
+    private const OUTPUT_TYPES = ['console', 'csv'];
+
     public function getConfigKey(): string
     {
         return self::CONFIG_KEY;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function process(ContainerBuilder $container): void
     {
-        // nothing to do here
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function initialize(ExtensionManager $extensionManager): void
     {
-        // nothing to do here
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function configure(ArrayNodeDefinition $builder): void
     {
         $builder
@@ -73,19 +61,17 @@ class StepTimeLoggerExtension implements Extension
                 ->arrayNode('output')
                     ->defaultValue(['console'])
                     ->beforeNormalization()
-                        ->always($this->getOutputTypeInitializer())
+                        // A single output type can be given as a string: 'csv' means ['csv']
+                        ->always(fn ($value): array => empty($value) ? ['console'] : (array) $value)
                     ->end()
                     ->validate()
-                        ->always($this->getOutputTypeValidator())
+                        ->always($this->validateOutputTypes(...))
                     ->end()
                     ->prototype('scalar')->end()
                 ->end()
             ->end();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function load(ContainerBuilder $container, array $config): void
     {
         // Behat doesn't resolve its parameters in extension settings: resolve %paths.base% (the project folder) here
@@ -125,31 +111,22 @@ class StepTimeLoggerExtension implements Extension
     }
 
     /**
-     * @return \Closure
+     * @param string[] $outputTypes
+     *
+     * @return string[]
      */
-    private function getOutputTypeInitializer()
+    private function validateOutputTypes(array $outputTypes): array
     {
-        return function ($value) {
-            $value = empty($value) ? ['console'] : $value;
-            return is_array($value) ? $value : [$value];
-        };
-    }
+        $invalid = array_diff($outputTypes, self::OUTPUT_TYPES);
 
-    /**
-     * @return \Closure
-     */
-    private function getOutputTypeValidator()
-    {
-        return function ($value) {
-            $allowed = ['console', 'csv'];
-            $invalid = array_diff($value, $allowed);
+        if ($invalid !== []) {
+            throw new \InvalidArgumentException(sprintf(
+                'Invalid output types: %s. Allowed types: %s',
+                implode(',', $invalid),
+                implode(',', self::OUTPUT_TYPES)
+            ));
+        }
 
-            if (!empty($invalid)) {
-                $message = 'Invalid output types: %s. Allowed types: %s';
-                throw new \InvalidArgumentException(sprintf($message, join(',', $invalid), join(',', $allowed)));
-            }
-
-            return $value;
-        };
+        return $outputTypes;
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bex\Behat\StepTimeLoggerExtension\Listener;
 
 use Behat\Behat\EventDispatcher\Event\AfterStepTested;
@@ -13,29 +15,12 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 final class StepTimeLoggerListener implements EventSubscriberInterface
 {
-    /**
-     * @var Config
-     */
-    private $config;
-
-    /**
-     * @var StepTimeLogger
-     */
-    private $stepTimeLogger;
-
-    /**
-     * @param Config         $config
-     * @param StepTimeLogger $stepTimeLogger
-     */
-    public function __construct(Config $config, StepTimeLogger $stepTimeLogger)
-    {
-        $this->config = $config;
-        $this->stepTimeLogger = $stepTimeLogger;
+    public function __construct(
+        private readonly Config $config,
+        private readonly StepTimeLogger $stepTimeLogger,
+    ) {
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function getSubscribedEvents(): array
     {
         return [
@@ -45,14 +30,11 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
             StepTested::BEFORE => ['stepStarted', -1000],
             StepTested::AFTER => ['stepFinished', 1000],
             // Once per Behat run, after all suites: one report with the steps of every suite
-            ExerciseCompleted::AFTER => 'exerciseFinished'
+            ExerciseCompleted::AFTER => 'exerciseFinished',
         ];
     }
 
-    /**
-     * @param BeforeStepTested $event
-     */
-    public function stepStarted(BeforeStepTested $event)
+    public function stepStarted(BeforeStepTested $event): void
     {
         if ($this->config->isEnabled()) {
             $this->stepTimeLogger->logStepStarted();
@@ -62,10 +44,8 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
     /**
      * Logs the step if its definition ran (passed, failed or pending). Skipped steps (after a failed step, or all of
      * them on --dry-run) and undefined steps didn't run, so they would count as runs of about 0 seconds.
-     *
-     * @param AfterStepTested $event
      */
-    public function stepFinished(AfterStepTested $event)
+    public function stepFinished(AfterStepTested $event): void
     {
         if ($this->config->isEnabled() && $event->getTestResult() instanceof ExecutedStepResult) {
             $this->stepTimeLogger->logStepFinished($event->getStep()->getText(), $this->getLocation($event));
@@ -74,12 +54,8 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
 
     /**
      * The step in its feature file, relative to the current folder when it's inside it: features/cart.feature:12
-     *
-     * @param AfterStepTested $event
-     *
-     * @return string|null
      */
-    private function getLocation(AfterStepTested $event)
+    private function getLocation(AfterStepTested $event): ?string
     {
         $file = $event->getFeature()->getFile();
 
@@ -95,10 +71,7 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
         return $file . ':' . $event->getStep()->getLine();
     }
 
-    /**
-     * @return void
-     */
-    public function exerciseFinished()
+    public function exerciseFinished(): void
     {
         if ($this->config->isEnabled() && $this->stepTimeLogger->hasLogs()) {
             foreach ($this->config->getOutputPrinters() as $printer) {
