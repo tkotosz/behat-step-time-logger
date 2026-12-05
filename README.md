@@ -62,7 +62,8 @@ new Extension(StepTimeLoggerExtension::class, [
     'enabled_always' => true,
 
     // Folder of the csv files. Default: the steptimelogger folder in the system's temp folder (for example /tmp/steptimelogger)
-    'output_directory' => '/your/path/for/the/csvfile',
+    // %paths.base% is the project folder (where the Behat configuration file is)
+    'output_directory' => '%paths.base%/var/step-times',
 ])
 ```
 
@@ -74,7 +75,7 @@ default:
     Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension:
       output: [console, csv]
       enabled_always: true
-      output_directory: /your/path/for/the/csvfile
+      output_directory: '%paths.base%/var/step-times'
 ```
 
 Usage

@@ -212,6 +212,10 @@ class FeatureContext implements Context
      */
     private function substituteParameters($text)
     {
-        return str_replace('%temp-dir%', sys_get_temp_dir(), $text);
+        return str_replace(
+            ['%temp-dir%', '%working-dir%'],
+            [sys_get_temp_dir(), $this->workingDirectory],
+            $text
+        );
     }
 }
