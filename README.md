@@ -62,7 +62,8 @@ new Extension(StepTimeLoggerExtension::class, [
     'enabled_always' => true,
 
     // Folder of the csv files. Default: the steptimelogger folder in the system's temp folder (for example /tmp/steptimelogger)
-    'output_directory' => '/your/path/for/the/csvfile',
+    // %paths.base% is the project folder (where the Behat configuration file is)
+    'output_directory' => '%paths.base%/var/step-times',
 ])
 ```
 
@@ -74,7 +75,7 @@ default:
     Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension:
       output: [console, csv]
       enabled_always: true
-      output_directory: /your/path/for/the/csvfile
+      output_directory: '%paths.base%/var/step-times'
 ```
 
 Usage
@@ -88,22 +89,38 @@ vendor/bin/behat --log-step-times
 
 Or use the `enabled_always` setting to run the logger every time. (See the configuration section)
 
+The extension reports once per Behat run, after all suites, with the steps of every suite together. A run without any
+steps reports nothing. The csv file name contains the time and the process id, so parallel Behat processes each write
+their own file.
+
 Example output
 --------------
 
 ```bash
-+------------------------+--------------+------------+----------------------------------------+
-| Average execution Time | Called count | Total Cost | Step name                              |
-+------------------------+--------------+------------+----------------------------------------+
-| 1.73161                | 2            | 3.46322    | I am on page "test-product.html"       |
-| 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price |
-| 0.05326                | 2            | 0.10652    | I should see "Add to Compare"          |
-+------------------------+--------------+------------+----------------------------------------+
++------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
+| Average execution Time | Called count | Total Cost | Step name                              | Max execution time | Standard deviation | Slowest at                 |
++------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
+| 1.73161                | 2            | 3.46322    | I am on page "test-product.html"       | 2.91204            | 1.18043            | features/product.feature:8 |
+| 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price | 0.30817            | 0                  | features/product.feature:9 |
+| 0.05326                | 2            | 0.10652    | I should see "Add to Compare"          | 0.06112            | 0.00786            | features/compare.feature:5 |
++------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
+|                        | 5            | 3.87791    | Total                                  |                    |                    |                            |
++------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
 ```
 
 ```bash
-Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698.csv
+Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698-12345.csv
 ```
+
+The columns, for each step:
+
+- **Average execution Time**, **Called count** and **Total Cost** (average × count), in seconds
+- **Max execution time**: its slowest run
+- **Standard deviation**: how much its times differ. A high value means it's much slower in some scenarios than in
+  others: check **Slowest at**, the feature file and line of its slowest run.
+
+The last row of the console table is the total: all step executions and the time spent in them. The csv file has the
+same columns, without the total row.
 
 Upgrading from version 2
 ------------------------
@@ -113,6 +130,10 @@ Upgrading from version 2
   `Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension` (works with Behat 3 too), and move the
   configuration to `behat.php`.
 - The csv files are written in standard csv format: a backslash in a step name is no longer an escape character.
+- The step times are reported once per Behat run instead of once per suite, and the csv file name also contains the
+  process id: `step-times-<time>-<process id>.csv`.
+- The console table and the csv file have three new columns after the step name: Max execution time, Standard
+  deviation and Slowest at. The original columns keep their positions.
 
 Development
 -----------
