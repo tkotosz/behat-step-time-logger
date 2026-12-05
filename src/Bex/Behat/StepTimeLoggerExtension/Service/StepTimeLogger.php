@@ -37,6 +37,14 @@ class StepTimeLogger
     }
 
     /**
+     * @return bool
+     */
+    public function hasLogs()
+    {
+        return !empty($this->executionTimes);
+    }
+
+    /**
      * @return void
      */
     public function clearLogs()

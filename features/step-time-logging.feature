@@ -64,6 +64,8 @@ Feature: Logging step times
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
+    And the csv file should contain the step "I am a developer"
+    And the csv file should contain the step 'I have a step which runs for "1" s'
 
   Scenario: Print debug times to csv to the configured folder
     Given I have the configuration:
@@ -82,6 +84,7 @@ Feature: Logging step times
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the message "Step time log has been saved. Open at /tmp/testdirectory"
+    And the csv file should contain the step "I am a developer"
 
   Scenario: Print debug times to csv and to console as well
     Given I have the configuration:
@@ -118,3 +121,93 @@ Feature: Logging step times
       """
     When I run Behat
     Then I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
+
+  Scenario: Log the steps of all suites in one report
+    Given I have the feature "features/first/first.feature":
+      """
+      Feature: First feature
+      Scenario:
+        Given I am a developer
+      """
+    And I have the feature "features/second/second.feature":
+      """
+      Feature: Second feature
+      Scenario:
+        Given I have a step which runs for "0.1" s
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Behat\Config\Suite;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))
+              ->withSuite((new Suite('first'))->withPaths('%paths.base%/features/first')->withContexts('FeatureContext'))
+              ->withSuite((new Suite('second'))->withPaths('%paths.base%/features/second')->withContexts('FeatureContext'))
+              ->withExtension(new Extension(StepTimeLoggerExtension::class, [
+                  'output' => ['console', 'csv'],
+              ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then I should see the step times on the console once
+    And the console should show the step "I am a developer"
+    And the console should show the step 'I have a step which runs for "0.1" s'
+    And the csv file should contain the step "I am a developer"
+    And the csv file should contain the step 'I have a step which runs for "0.1" s'
+
+  Scenario: Log the steps of a single feature when several suites are configured
+    Given I have the feature "features/first/first.feature":
+      """
+      Feature: First feature
+      Scenario:
+        Given I am a developer
+      """
+    And I have the feature "features/second/second.feature":
+      """
+      Feature: Second feature
+      Scenario:
+        Given I have a step which runs for "0.1" s
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Behat\Config\Suite;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))
+              ->withSuite((new Suite('first'))->withPaths('%paths.base%/features/first')->withContexts('FeatureContext'))
+              ->withSuite((new Suite('second'))->withPaths('%paths.base%/features/second')->withContexts('FeatureContext'))
+              ->withExtension(new Extension(StepTimeLoggerExtension::class, [
+                  'output' => ['console', 'csv'],
+              ]))
+      );
+      """
+    When I run Behat with "--log-step-times features/first/first.feature" parameter
+    Then I should see the step times on the console once
+    And the csv file should contain the step "I am a developer"
+
+  Scenario: No report when no steps ran
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Behat\Config\Suite;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))
+              ->withExtension(new Extension(StepTimeLoggerExtension::class, [
+                  'output' => ['console', 'csv'],
+              ]))
+      );
+      """
+    When I run Behat with "--log-step-times --tags=@no-such-tag" parameter
+    Then I should not see any step times

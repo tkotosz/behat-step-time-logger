@@ -88,6 +88,10 @@ vendor/bin/behat --log-step-times
 
 Or use the `enabled_always` setting to run the logger every time. (See the configuration section)
 
+The extension reports once per Behat run, after all suites, with the steps of every suite together. A run without any
+steps reports nothing. The csv file name contains the time and the process id, so parallel Behat processes each write
+their own file.
+
 Example output
 --------------
 
@@ -102,7 +106,7 @@ Example output
 ```
 
 ```bash
-Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698.csv
+Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698-12345.csv
 ```
 
 Upgrading from version 2
@@ -113,6 +117,8 @@ Upgrading from version 2
   `Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension` (works with Behat 3 too), and move the
   configuration to `behat.php`.
 - The csv files are written in standard csv format: a backslash in a step name is no longer an escape character.
+- The step times are reported once per Behat run instead of once per suite, and the csv file name also contains the
+  process id: `step-times-<time>-<process id>.csv`.
 
 Development
 -----------
