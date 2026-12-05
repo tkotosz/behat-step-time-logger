@@ -1,22 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bex\Behat\StepTimeLoggerExtension\Service\OutputPrinter;
 
+use Bex\Behat\StepTimeLoggerExtension\Service\StepStatistics;
 use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\Config;
 
 interface OutputPrinterInterface
 {
-    const SERVICE_ID_PREFIX = 'bex.step_time_logger_extension.output_printer';
+    public const SERVICE_ID_PREFIX = 'bex.step_time_logger_extension.output_printer';
+
+    public function configure(Config $config): void;
 
     /**
-     * @param Config $config
+     * @param list<StepStatistics> $stepStatistics
      */
-    public function configure(Config $config);
-
-    /**
-     * @param \Generator $avgTimes
-     *
-     * @return void
-     */
-    public function printLogs(\Generator $avgTimes);
+    public function printLogs(array $stepStatistics): void;
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Behat\Behat\Context\Context;
 use Behat\Gherkin\Node\PyStringNode;
 use Behat\Gherkin\Node\TableNode;
@@ -19,17 +21,14 @@ use Symfony\Component\Process\Process;
  */
 class FeatureContext implements Context
 {
-    const TABLE_HEADER = '| Average execution Time | Called count | Total Cost | Step name';
-    const CSV_SAVED_MESSAGE = 'Step time log has been saved. Open at';
+    private const TABLE_HEADER = '| Average execution Time | Called count | Total Cost | Step name';
+    private const CSV_SAVED_MESSAGE = 'Step time log has been saved. Open at';
 
-    /** @var Filesystem */
-    private $filesystem;
+    private Filesystem $filesystem;
 
-    /** @var string */
-    private $workingDirectory;
+    private string $workingDirectory;
 
-    /** @var Process|null */
-    private $behatProcess;
+    private ?Process $behatProcess = null;
 
     public function __construct()
     {
@@ -37,7 +36,7 @@ class FeatureContext implements Context
     }
 
     #[BeforeScenario]
-    public function createWorkingDirectory()
+    public function createWorkingDirectory(): void
     {
         $this->workingDirectory = sys_get_temp_dir() . '/behat-step-time-logger-test-' . bin2hex(random_bytes(6));
         $this->filesystem->mkdir($this->workingDirectory . '/features/bootstrap');
@@ -45,31 +44,31 @@ class FeatureContext implements Context
     }
 
     #[AfterScenario]
-    public function removeWorkingDirectory()
+    public function removeWorkingDirectory(): void
     {
         $this->filesystem->remove($this->workingDirectory);
     }
 
     #[Given('I have the configuration:')]
-    public function iHaveTheConfiguration(PyStringNode $config)
+    public function iHaveTheConfiguration(PyStringNode $config): void
     {
         $this->filesystem->dumpFile($this->workingDirectory . '/behat.php', $config->getRaw());
     }
 
     #[Given('I have the feature:')]
-    public function iHaveTheFeature(PyStringNode $content)
+    public function iHaveTheFeature(PyStringNode $content): void
     {
         $this->filesystem->dumpFile($this->workingDirectory . '/features/feature.feature', $content->getRaw());
     }
 
     #[Given('I have the feature :path:')]
-    public function iHaveTheFeatureAt($path, PyStringNode $content)
+    public function iHaveTheFeatureAt(string $path, PyStringNode $content): void
     {
         $this->filesystem->dumpFile($this->workingDirectory . '/' . $path, $content->getRaw());
     }
 
     #[Given('I have the context:')]
-    public function iHaveTheContext(PyStringNode $definition)
+    public function iHaveTheContext(PyStringNode $definition): void
     {
         $this->filesystem->dumpFile(
             $this->workingDirectory . '/features/bootstrap/FeatureContext.php',
@@ -78,19 +77,19 @@ class FeatureContext implements Context
     }
 
     #[When('I run Behat')]
-    public function iRunBehat()
+    public function iRunBehat(): void
     {
         $this->runBehat([]);
     }
 
     #[When('I run Behat with :parameters parameter')]
-    public function iRunBehatWithParameter($parameters)
+    public function iRunBehatWithParameter(string $parameters): void
     {
         $this->runBehat(explode(' ', $parameters));
     }
 
     #[Then('I should see the message :message')]
-    public function iShouldSeeTheMessage($message)
+    public function iShouldSeeTheMessage(string $message): void
     {
         $message = $this->substituteParameters($message);
 
@@ -104,13 +103,13 @@ class FeatureContext implements Context
     }
 
     #[Then('I should see the step times on the console')]
-    public function iShouldSeeTheStepTimesOnTheConsole()
+    public function iShouldSeeTheStepTimesOnTheConsole(): void
     {
         $this->iShouldSeeTheMessage(self::TABLE_HEADER);
     }
 
     #[Then('I should see the step times on the console once')]
-    public function iShouldSeeTheStepTimesOnTheConsoleOnce()
+    public function iShouldSeeTheStepTimesOnTheConsoleOnce(): void
     {
         $count = mb_substr_count($this->getBehatOutput(), self::TABLE_HEADER);
 
@@ -124,7 +123,7 @@ class FeatureContext implements Context
     }
 
     #[Then('I should not see the step times on the console')]
-    public function iShouldNotSeeTheStepTimesOnTheConsole()
+    public function iShouldNotSeeTheStepTimesOnTheConsole(): void
     {
         if (mb_strpos($this->getBehatOutput(), self::TABLE_HEADER) !== false) {
             throw new RuntimeException("Behat output contained the step times table.\nOutput:\n" . $this->getBehatOutput());
@@ -132,21 +131,21 @@ class FeatureContext implements Context
     }
 
     #[Then('Behat should fail')]
-    public function behatShouldFail()
+    public function behatShouldFail(): void
     {
-        if ($this->behatProcess->getExitCode() === 0) {
+        if ($this->getBehatProcess()->getExitCode() === 0) {
             throw new RuntimeException("Behat passed, but it should have failed.\nOutput:\n" . $this->getBehatOutput());
         }
     }
 
     #[Then('the console should show the step :step')]
-    public function theConsoleShouldShowTheStep($step)
+    public function theConsoleShouldShowTheStep(string $step): void
     {
         $this->iShouldSeeTheMessage('| ' . $step . ' ');
     }
 
     #[Then('the console should show a total of :count step executions taking at least :seconds seconds')]
-    public function theConsoleShouldShowATotal($count, $seconds)
+    public function theConsoleShouldShowATotal(string $count, string $seconds): void
     {
         $pattern = '/^\|\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*Total\s*\|/m';
 
@@ -166,7 +165,7 @@ class FeatureContext implements Context
     }
 
     #[Then('I should not see any step times')]
-    public function iShouldNotSeeAnyStepTimes()
+    public function iShouldNotSeeAnyStepTimes(): void
     {
         foreach ([self::TABLE_HEADER, self::CSV_SAVED_MESSAGE] as $message) {
             if (mb_strpos($this->getBehatOutput(), $message) !== false) {
@@ -180,7 +179,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should contain the step :step')]
-    public function theCsvFileShouldContainTheStep($step)
+    public function theCsvFileShouldContainTheStep(string $step): void
     {
         $stepNames = array_column($this->readTheSavedCsvFile(), 3);
 
@@ -194,7 +193,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should have the columns:')]
-    public function theCsvFileShouldHaveTheColumns(TableNode $columns)
+    public function theCsvFileShouldHaveTheColumns(TableNode $columns): void
     {
         $expected = array_column($columns->getRows(), 0);
         $header = $this->readTheSavedCsvFile()[0];
@@ -209,7 +208,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show the step :step called :count times')]
-    public function theCsvFileShouldShowTheStepCalled($step, $count)
+    public function theCsvFileShouldShowTheStepCalled(string $step, string $count): void
     {
         $row = $this->findCsvRow($step);
 
@@ -219,7 +218,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show an average between :min and :max seconds for the step :step')]
-    public function theCsvFileShouldShowAnAverageBetween($min, $max, $step)
+    public function theCsvFileShouldShowAnAverageBetween(string $min, string $max, string $step): void
     {
         $row = $this->findCsvRow($step);
 
@@ -229,7 +228,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show a total cost of the average times the called count for each step')]
-    public function theCsvFileShouldShowTheTotalCostOfEachStep()
+    public function theCsvFileShouldShowTheTotalCostOfEachStep(): void
     {
         foreach (array_slice($this->readTheSavedCsvFile(), 1) as $row) {
             $expected = (float) $row[0] * (int) $row[1];
@@ -248,7 +247,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the console should show the same rows as the csv file')]
-    public function theConsoleShouldShowTheSameRowsAsTheCsvFile()
+    public function theConsoleShouldShowTheSameRowsAsTheCsvFile(): void
     {
         $csvRows = $this->readTheSavedCsvFile();
         $consoleRows = $this->readTheConsoleTable();
@@ -263,7 +262,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should not contain the step :step')]
-    public function theCsvFileShouldNotContainTheStep($step)
+    public function theCsvFileShouldNotContainTheStep(string $step): void
     {
         if (in_array($step, array_column($this->readTheSavedCsvFile(), 3), true)) {
             throw new RuntimeException(sprintf('The csv file contained the step "%s".', $step));
@@ -271,7 +270,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should list the steps by total cost, highest first')]
-    public function theCsvFileShouldListTheStepsByTotalCost()
+    public function theCsvFileShouldListTheStepsByTotalCost(): void
     {
         $totalCosts = array_map('floatval', array_column(array_slice($this->readTheSavedCsvFile(), 1), 2));
         $sorted = $totalCosts;
@@ -283,7 +282,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show the times in seconds with 5 decimals')]
-    public function theCsvFileShouldShowTheTimesWith5Decimals()
+    public function theCsvFileShouldShowTheTimesWith5Decimals(): void
     {
         $timeColumns = [0 => 'Average execution Time', 2 => 'Total Cost', 4 => 'Max execution time', 5 => 'Standard deviation'];
 
@@ -297,7 +296,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show the slowest run of the step :step at :location')]
-    public function theCsvFileShouldShowTheSlowestRunAt($step, $location)
+    public function theCsvFileShouldShowTheSlowestRunAt(string $step, string $location): void
     {
         $row = $this->findCsvRow($step);
 
@@ -307,7 +306,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show a max execution time of at least :seconds seconds for the step :step')]
-    public function theCsvFileShouldShowAMaxExecutionTimeOfAtLeast($seconds, $step)
+    public function theCsvFileShouldShowAMaxExecutionTimeOfAtLeast(string $seconds, string $step): void
     {
         $row = $this->findCsvRow($step);
 
@@ -317,7 +316,7 @@ class FeatureContext implements Context
     }
 
     #[Then('the csv file should show a standard deviation of at least :seconds seconds for the step :step')]
-    public function theCsvFileShouldShowAStandardDeviationOfAtLeast($seconds, $step)
+    public function theCsvFileShouldShowAStandardDeviationOfAtLeast(string $seconds, string $step): void
     {
         $row = $this->findCsvRow($step);
 
@@ -327,11 +326,9 @@ class FeatureContext implements Context
     }
 
     /**
-     * @param string $step
-     *
      * @return string[] the csv row of the step
      */
-    private function findCsvRow($step)
+    private function findCsvRow(string $step): array
     {
         foreach ($this->readTheSavedCsvFile() as $row) {
             if ($row[3] === $step) {
@@ -345,9 +342,9 @@ class FeatureContext implements Context
     /**
      * Reads the csv file named in the Behat output. Exactly one file must have been saved.
      *
-     * @return array[] the rows of the file
+     * @return list<string[]> the rows of the file
      */
-    private function readTheSavedCsvFile()
+    private function readTheSavedCsvFile(): array
     {
         $pattern = '/' . preg_quote(self::CSV_SAVED_MESSAGE, '/') . ' (\S+\.csv)/';
         preg_match_all($pattern, $this->getBehatOutput(), $matches);
@@ -361,9 +358,14 @@ class FeatureContext implements Context
         }
 
         $file = fopen($matches[1][0], 'r');
+        if ($file === false) {
+            throw new RuntimeException('Cannot open the csv file ' . $matches[1][0]);
+        }
+
         $rows = [];
         while (($row = fgetcsv($file, null, ',', '"', '')) !== false) {
-            $rows[] = $row;
+            // fgetcsv() gives null for an empty line: the file has none, but keep every cell a string
+            $rows[] = array_map(fn (?string $cell): string => (string) $cell, $row);
         }
         fclose($file);
 
@@ -373,9 +375,9 @@ class FeatureContext implements Context
     /**
      * Reads the step times table from the console output: the header and the step rows, without the total row.
      *
-     * @return array[] the rows of the table, each a list of its cells
+     * @return list<string[]> the rows of the table, each a list of its cells
      */
-    private function readTheConsoleTable()
+    private function readTheConsoleTable(): array
     {
         preg_match_all('/^\|(.*)\|$/m', $this->getBehatOutput(), $matches);
 
@@ -392,18 +394,24 @@ class FeatureContext implements Context
         return $rows;
     }
 
-    /**
-     * @return string
-     */
-    private function getBehatOutput()
+    private function getBehatOutput(): string
     {
-        return $this->behatProcess->getOutput() . $this->behatProcess->getErrorOutput();
+        return $this->getBehatProcess()->getOutput() . $this->getBehatProcess()->getErrorOutput();
+    }
+
+    private function getBehatProcess(): Process
+    {
+        if ($this->behatProcess === null) {
+            throw new LogicException('Behat has not run yet in this scenario: run it with a "When I run Behat" step first.');
+        }
+
+        return $this->behatProcess;
     }
 
     /**
      * @param string[] $parameters
      */
-    private function runBehat(array $parameters)
+    private function runBehat(array $parameters): void
     {
         $behat = dirname(__DIR__, 2) . '/bin/behat';
 
@@ -413,12 +421,7 @@ class FeatureContext implements Context
         $this->behatProcess->run();
     }
 
-    /**
-     * @param string $text
-     *
-     * @return string
-     */
-    private function substituteParameters($text)
+    private function substituteParameters(string $text): string
     {
         return str_replace(
             ['%temp-dir%', '%working-dir%'],

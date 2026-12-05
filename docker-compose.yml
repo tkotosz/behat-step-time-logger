@@ -1,7 +1,7 @@
 # Development environment. Examples:
 #   docker compose run --rm php composer update
 #   docker compose run --rm php bin/behat
-#   PHP_VERSION=8.1 docker compose run --rm php composer update --prefer-lowest
+#   PHP_VERSION=8.2 docker compose run --rm php composer update --prefer-lowest
 services:
   php:
     build:

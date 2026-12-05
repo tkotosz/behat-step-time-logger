@@ -1,40 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bex\Behat\StepTimeLoggerExtension\Service;
 
 class StepTimeLogger
 {
-    /**
-     * When the running step started, in nanoseconds from hrtime(): a monotonic clock, unaffected by system time changes
-     *
-     * @var int
-     */
-    private $lastStepStartTime;
+    /** When the running step started, in nanoseconds from hrtime(): a monotonic clock, unaffected by system time changes */
+    private int $lastStepStartTime = 0;
 
-    /**
-     * The execution times of each step in seconds: step name => float[]
-     *
-     * @var array
-     */
-    private $executionTimes = [];
+    /** @var array<string, float[]> the execution times of each step in seconds, by step name */
+    private array $executionTimes = [];
 
-    /**
-     * Where each step's slowest execution happened: step name => ['time' => float, 'location' => string|null]
-     *
-     * @var array
-     */
-    private $slowestExecutions = [];
+    /** @var array<string, array{time: float, location: ?string}> where each step's slowest execution happened */
+    private array $slowestExecutions = [];
 
-    public function logStepStarted()
+    public function logStepStarted(): void
     {
         $this->lastStepStartTime = hrtime(true);
     }
 
     /**
-     * @param string      $stepName
-     * @param string|null $location the step in its feature file, for example features/cart.feature:12
+     * @param ?string $location the step in its feature file, for example features/cart.feature:12
      */
-    public function logStepFinished($stepName, $location = null)
+    public function logStepFinished(string $stepName, ?string $location = null): void
     {
         $executionTime = (hrtime(true) - $this->lastStepStartTime) / 1e9;
         $this->executionTimes[$stepName][] = $executionTime;
@@ -44,65 +33,53 @@ class StepTimeLogger
         }
     }
 
-    /**
-     * @return bool
-     */
-    public function hasLogs()
+    public function hasLogs(): bool
     {
-        return !empty($this->executionTimes);
+        return $this->executionTimes !== [];
     }
 
-    /**
-     * @return void
-     */
-    public function clearLogs()
+    public function clearLogs(): void
     {
         $this->executionTimes = [];
         $this->slowestExecutions = [];
     }
 
     /**
-     * The statistics of each step, the step with the highest total cost first. Times are in seconds, not rounded.
-     *
-     * @return \Generator
+     * @return list<StepStatistics> the step with the highest total cost first
      */
-    public function executionInformationGenerator()
+    public function getStepStatistics(): array
     {
         $statistics = [];
 
         foreach ($this->executionTimes as $stepName => $executionTimes) {
-            $totalExecutions = count($executionTimes);
+            $calledCount = count($executionTimes);
             $totalCost = array_sum($executionTimes);
-            $mean = $totalCost / $totalExecutions;
+            $average = $totalCost / $calledCount;
 
-            $statistics[$stepName] = [
-                'avg_execution_time' => $mean,
-                'total_executions' => $totalExecutions,
-                'total_cost' => $totalCost,
-                'max_execution_time' => $this->slowestExecutions[$stepName]['time'],
-                'standard_deviation' => $this->standardDeviation($executionTimes, $mean),
-                'slowest_at' => (string) $this->slowestExecutions[$stepName]['location'],
-            ];
+            $statistics[] = new StepStatistics(
+                stepName: $stepName,
+                averageExecutionTime: $average,
+                calledCount: $calledCount,
+                totalCost: $totalCost,
+                maxExecutionTime: $this->slowestExecutions[$stepName]['time'],
+                standardDeviation: $this->standardDeviation($executionTimes, $average),
+                slowestAt: (string) $this->slowestExecutions[$stepName]['location'],
+            );
         }
 
-        uasort($statistics, function (array $a, array $b) {
-            return $b['total_cost'] <=> $a['total_cost'];
-        });
+        usort($statistics, fn (StepStatistics $a, StepStatistics $b): int => $b->totalCost <=> $a->totalCost);
 
-        yield from $statistics;
+        return $statistics;
     }
 
     /**
      * Population standard deviation: how much the execution times of a step differ from their mean
      *
      * @param float[] $executionTimes
-     * @param float   $mean
-     *
-     * @return float
      */
-    private function standardDeviation(array $executionTimes, $mean)
+    private function standardDeviation(array $executionTimes, float $mean): float
     {
-        $squaredDifferences = 0;
+        $squaredDifferences = 0.0;
 
         foreach ($executionTimes as $executionTime) {
             $squaredDifferences += ($executionTime - $mean) ** 2;
