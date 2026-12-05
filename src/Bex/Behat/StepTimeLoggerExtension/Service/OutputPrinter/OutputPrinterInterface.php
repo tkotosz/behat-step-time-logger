@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bex\Behat\StepTimeLoggerExtension\Service\OutputPrinter;
 
+use Bex\Behat\StepTimeLoggerExtension\Service\StepStatistics;
 use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\Config;
 
 interface OutputPrinterInterface
@@ -13,7 +14,7 @@ interface OutputPrinterInterface
     public function configure(Config $config): void;
 
     /**
-     * @param \Generator $avgTimes the statistics of each step, see StepTimeLogger::executionInformationGenerator()
+     * @param list<StepStatistics> $stepStatistics
      */
-    public function printLogs(\Generator $avgTimes): void;
+    public function printLogs(array $stepStatistics): void;
 }

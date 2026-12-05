@@ -19,7 +19,7 @@ class Console implements OutputPrinterInterface
     {
     }
 
-    public function printLogs(\Generator $avgTimes): void
+    public function printLogs(array $stepStatistics): void
     {
         $table = new Table($this->output);
         // New columns go after the original ones, in the same order as in the csv file
@@ -35,18 +35,18 @@ class Console implements OutputPrinterInterface
 
         $totalExecutions = 0;
         $totalTime = 0.0;
-        foreach ($avgTimes as $stepName => $info) {
+        foreach ($stepStatistics as $step) {
             $table->addRow([
-                Seconds::format($info['avg_execution_time']),
-                $info['total_executions'],
-                Seconds::format($info['total_cost']),
-                $stepName,
-                Seconds::format($info['max_execution_time']),
-                Seconds::format($info['standard_deviation']),
-                $info['slowest_at'],
+                Seconds::format($step->averageExecutionTime),
+                $step->calledCount,
+                Seconds::format($step->totalCost),
+                $step->stepName,
+                Seconds::format($step->maxExecutionTime),
+                Seconds::format($step->standardDeviation),
+                $step->slowestAt,
             ]);
-            $totalExecutions += $info['total_executions'];
-            $totalTime += $info['total_cost'];
+            $totalExecutions += $step->calledCount;
+            $totalTime += $step->totalCost;
         }
 
         // Last row: all step executions and the total time spent in steps

@@ -133,7 +133,7 @@ class FeatureContext implements Context
     #[Then('Behat should fail')]
     public function behatShouldFail(): void
     {
-        if ($this->behatProcess->getExitCode() === 0) {
+        if ($this->getBehatProcess()->getExitCode() === 0) {
             throw new RuntimeException("Behat passed, but it should have failed.\nOutput:\n" . $this->getBehatOutput());
         }
     }
@@ -358,9 +358,14 @@ class FeatureContext implements Context
         }
 
         $file = fopen($matches[1][0], 'r');
+        if ($file === false) {
+            throw new RuntimeException('Cannot open the csv file ' . $matches[1][0]);
+        }
+
         $rows = [];
         while (($row = fgetcsv($file, null, ',', '"', '')) !== false) {
-            $rows[] = $row;
+            // fgetcsv() gives null for an empty line: the file has none, but keep every cell a string
+            $rows[] = array_map(fn (?string $cell): string => (string) $cell, $row);
         }
         fclose($file);
 
@@ -391,7 +396,16 @@ class FeatureContext implements Context
 
     private function getBehatOutput(): string
     {
-        return $this->behatProcess->getOutput() . $this->behatProcess->getErrorOutput();
+        return $this->getBehatProcess()->getOutput() . $this->getBehatProcess()->getErrorOutput();
+    }
+
+    private function getBehatProcess(): Process
+    {
+        if ($this->behatProcess === null) {
+            throw new LogicException('Behat has not run yet in this scenario: run it with a "When I run Behat" step first.');
+        }
+
+        return $this->behatProcess;
     }
 
     /**

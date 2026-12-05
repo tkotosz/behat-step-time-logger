@@ -75,7 +75,7 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
     {
         if ($this->config->isEnabled() && $this->stepTimeLogger->hasLogs()) {
             foreach ($this->config->getOutputPrinters() as $printer) {
-                $printer->printLogs($this->stepTimeLogger->executionInformationGenerator());
+                $printer->printLogs($this->stepTimeLogger->getStepStatistics());
             }
 
             $this->stepTimeLogger->clearLogs();

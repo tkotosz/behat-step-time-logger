@@ -148,7 +148,10 @@ The tests run Behat with this extension on small test projects. Run them with Do
 ```bash
 docker compose run --rm php composer update
 docker compose run --rm php bin/behat
+docker compose run --rm php bin/phpstan analyse
 ```
+
+PHPStan checks the code at its strictest level (`phpstan.dist.neon`), with the newest dependencies.
 
 Choose another PHP version with `PHP_VERSION`, for example the oldest supported one with the oldest dependencies:
 

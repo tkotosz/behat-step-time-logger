@@ -19,7 +19,8 @@
         "symfony/filesystem": "^5.4 || ^6.4 || ^7.0 || ^8.0"
     },
     "require-dev": {
-        "symfony/process": "^5.4 || ^6.4 || ^7.0 || ^8.0"
+        "symfony/process": "^5.4 || ^6.4 || ^7.0 || ^8.0",
+        "phpstan/phpstan": "^2.3"
     },
     "config": {
         "bin-dir": "bin"

@@ -45,40 +45,31 @@ class StepTimeLogger
     }
 
     /**
-     * The statistics of each step by step name, the step with the highest total cost first. Times are in seconds, not
-     * rounded.
-     *
-     * @return \Generator<string, array{
-     *     avg_execution_time: float,
-     *     total_executions: int,
-     *     total_cost: float,
-     *     max_execution_time: float,
-     *     standard_deviation: float,
-     *     slowest_at: string
-     * }>
+     * @return list<StepStatistics> the step with the highest total cost first
      */
-    public function executionInformationGenerator(): \Generator
+    public function getStepStatistics(): array
     {
         $statistics = [];
 
         foreach ($this->executionTimes as $stepName => $executionTimes) {
-            $totalExecutions = count($executionTimes);
+            $calledCount = count($executionTimes);
             $totalCost = array_sum($executionTimes);
-            $mean = $totalCost / $totalExecutions;
+            $average = $totalCost / $calledCount;
 
-            $statistics[$stepName] = [
-                'avg_execution_time' => $mean,
-                'total_executions' => $totalExecutions,
-                'total_cost' => $totalCost,
-                'max_execution_time' => $this->slowestExecutions[$stepName]['time'],
-                'standard_deviation' => $this->standardDeviation($executionTimes, $mean),
-                'slowest_at' => (string) $this->slowestExecutions[$stepName]['location'],
-            ];
+            $statistics[] = new StepStatistics(
+                stepName: $stepName,
+                averageExecutionTime: $average,
+                calledCount: $calledCount,
+                totalCost: $totalCost,
+                maxExecutionTime: $this->slowestExecutions[$stepName]['time'],
+                standardDeviation: $this->standardDeviation($executionTimes, $average),
+                slowestAt: (string) $this->slowestExecutions[$stepName]['location'],
+            );
         }
 
-        uasort($statistics, fn (array $a, array $b): int => $b['total_cost'] <=> $a['total_cost']);
+        usort($statistics, fn (StepStatistics $a, StepStatistics $b): int => $b->totalCost <=> $a->totalCost);
 
-        yield from $statistics;
+        return $statistics;
     }
 
     /**

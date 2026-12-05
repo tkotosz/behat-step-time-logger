@@ -74,12 +74,14 @@ class StepTimeLoggerExtension implements Extension
 
     public function load(ContainerBuilder $container, array $config): void
     {
+        /** @var array{enabled_always: bool, output_directory: string, output: string[]} $config the shape configure() defines */
+        $projectFolder = $container->getParameter('paths.base');
+        if (!is_string($projectFolder)) {
+            throw new \LogicException('Behat did not set the paths.base parameter (the project folder).');
+        }
+
         // Behat doesn't resolve its parameters in extension settings: resolve %paths.base% (the project folder) here
-        $config['output_directory'] = str_replace(
-            '%paths.base%',
-            $container->getParameter('paths.base'),
-            $config['output_directory']
-        );
+        $config['output_directory'] = str_replace('%paths.base%', $projectFolder, $config['output_directory']);
 
         $container->set(self::CONFIG_ID, new Config($container, $config));
 

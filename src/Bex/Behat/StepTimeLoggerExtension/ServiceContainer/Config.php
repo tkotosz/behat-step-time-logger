@@ -53,7 +53,12 @@ class Config
         $printers = [];
 
         foreach ($this->outputFormats as $format) {
-            $printer = $this->container->get(OutputPrinterInterface::SERVICE_ID_PREFIX . '.' . $format);
+            $serviceId = OutputPrinterInterface::SERVICE_ID_PREFIX . '.' . $format;
+            $printer = $this->container->get($serviceId);
+            if (!$printer instanceof OutputPrinterInterface) {
+                throw new \LogicException(sprintf('The service %s is not an output printer.', $serviceId));
+            }
+
             $printer->configure($this);
             $printers[] = $printer;
         }

@@ -50,5 +50,11 @@ jobs:
       - name: Show the Behat and Symfony versions
         run: composer show | grep -E '^(behat/behat|symfony/dependency-injection) '
 
+      # Only with the newest dependencies: older Symfony versions don't describe the types of their fluent
+      # configuration builder, so PHPStan can't check our code that uses it
+      - name: Static analysis
+        if: matrix.dependencies == 'highest'
+        run: bin/phpstan analyse --no-progress
+
       - name: Run the tests
         run: bin/behat --no-interaction --format=progress --log-step-times

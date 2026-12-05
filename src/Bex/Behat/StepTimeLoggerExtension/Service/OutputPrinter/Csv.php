@@ -26,7 +26,7 @@ class Csv implements OutputPrinterInterface
         $this->outputDirectory = $config->getOutputDirectory();
     }
 
-    public function printLogs(\Generator $avgTimes): void
+    public function printLogs(array $stepStatistics): void
     {
         $filePath = $this->getFilePath();
         $this->filesystem->dumpFile($filePath, '');
@@ -47,15 +47,15 @@ class Csv implements OutputPrinterInterface
             'Slowest at',
         ], ',', '"', '');
 
-        foreach ($avgTimes as $stepName => $info) {
+        foreach ($stepStatistics as $step) {
             fputcsv($file, [
-                Seconds::format($info['avg_execution_time']),
-                $info['total_executions'],
-                Seconds::format($info['total_cost']),
-                $stepName,
-                Seconds::format($info['max_execution_time']),
-                Seconds::format($info['standard_deviation']),
-                $info['slowest_at'],
+                Seconds::format($step->averageExecutionTime),
+                $step->calledCount,
+                Seconds::format($step->totalCost),
+                $step->stepName,
+                Seconds::format($step->maxExecutionTime),
+                Seconds::format($step->standardDeviation),
+                $step->slowestAt,
             ], ',', '"', '');
         }
 
