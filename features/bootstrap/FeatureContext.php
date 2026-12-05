@@ -2,6 +2,7 @@
 
 use Behat\Behat\Context\Context;
 use Behat\Gherkin\Node\PyStringNode;
+use Behat\Gherkin\Node\TableNode;
 use Behat\Hook\AfterScenario;
 use Behat\Hook\BeforeScenario;
 use Behat\Step\Given;
@@ -122,6 +123,22 @@ class FeatureContext implements Context
         }
     }
 
+    #[Then('I should not see the step times on the console')]
+    public function iShouldNotSeeTheStepTimesOnTheConsole()
+    {
+        if (mb_strpos($this->getBehatOutput(), self::TABLE_HEADER) !== false) {
+            throw new RuntimeException("Behat output contained the step times table.\nOutput:\n" . $this->getBehatOutput());
+        }
+    }
+
+    #[Then('Behat should fail')]
+    public function behatShouldFail()
+    {
+        if ($this->behatProcess->getExitCode() === 0) {
+            throw new RuntimeException("Behat passed, but it should have failed.\nOutput:\n" . $this->getBehatOutput());
+        }
+    }
+
     #[Then('the console should show the step :step')]
     public function theConsoleShouldShowTheStep($step)
     {
@@ -172,6 +189,73 @@ class FeatureContext implements Context
                 "The csv file did not contain the step \"%s\". Steps in the file:\n%s",
                 $step,
                 implode("\n", $stepNames)
+            ));
+        }
+    }
+
+    #[Then('the csv file should have the columns:')]
+    public function theCsvFileShouldHaveTheColumns(TableNode $columns)
+    {
+        $expected = array_column($columns->getRows(), 0);
+        $header = $this->readTheSavedCsvFile()[0];
+
+        if ($header !== $expected) {
+            throw new RuntimeException(sprintf(
+                "Expected the csv columns:\n%s\nThe csv file has:\n%s",
+                implode("\n", $expected),
+                implode("\n", $header)
+            ));
+        }
+    }
+
+    #[Then('the csv file should show the step :step called :count times')]
+    public function theCsvFileShouldShowTheStepCalled($step, $count)
+    {
+        $row = $this->findCsvRow($step);
+
+        if ($row[1] !== (string) $count) {
+            throw new RuntimeException(sprintf('Expected "%s" to be called %d times, the csv file shows %s.', $step, $count, $row[1]));
+        }
+    }
+
+    #[Then('the csv file should show an average between :min and :max seconds for the step :step')]
+    public function theCsvFileShouldShowAnAverageBetween($min, $max, $step)
+    {
+        $row = $this->findCsvRow($step);
+
+        if ((float) $row[0] < (float) $min || (float) $row[0] > (float) $max) {
+            throw new RuntimeException(sprintf('Expected an average between %s and %s seconds, got %s.', $min, $max, $row[0]));
+        }
+    }
+
+    #[Then('the csv file should show a total cost of the average times the called count for each step')]
+    public function theCsvFileShouldShowTheTotalCostOfEachStep()
+    {
+        foreach (array_slice($this->readTheSavedCsvFile(), 1) as $row) {
+            $expected = (float) $row[0] * (int) $row[1];
+
+            if (abs((float) $row[2] - $expected) > 0.00001) {
+                throw new RuntimeException(sprintf(
+                    'Expected a total cost of %s for the step "%s", got %s.',
+                    $expected,
+                    $row[3],
+                    $row[2]
+                ));
+            }
+        }
+    }
+
+    #[Then('the console should show the same rows as the csv file')]
+    public function theConsoleShouldShowTheSameRowsAsTheCsvFile()
+    {
+        $csvRows = $this->readTheSavedCsvFile();
+        $consoleRows = $this->readTheConsoleTable();
+
+        if ($consoleRows !== $csvRows) {
+            throw new RuntimeException(sprintf(
+                "The console table and the csv file differ.\nConsole:\n%s\nCsv file:\n%s",
+                json_encode($consoleRows, JSON_PRETTY_PRINT),
+                json_encode($csvRows, JSON_PRETTY_PRINT)
             ));
         }
     }
@@ -246,6 +330,28 @@ class FeatureContext implements Context
             $rows[] = $row;
         }
         fclose($file);
+
+        return $rows;
+    }
+
+    /**
+     * Reads the step times table from the console output: the header and the step rows, without the total row.
+     *
+     * @return array[] the rows of the table, each a list of its cells
+     */
+    private function readTheConsoleTable()
+    {
+        preg_match_all('/^\|(.*)\|$/m', $this->getBehatOutput(), $matches);
+
+        $rows = [];
+        foreach ($matches[1] as $line) {
+            $row = array_map('trim', explode('|', $line));
+            $isTotalRow = $row[0] === '' && $row[3] === 'Total';
+
+            if (!$isTotalRow) {
+                $rows[] = $row;
+            }
+        }
 
         return $rows;
     }

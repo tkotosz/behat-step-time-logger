@@ -65,6 +65,7 @@ Feature: Logging step times
       """
     When I run Behat with "--log-step-times" parameter
     Then I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
+    And I should not see the step times on the console
     And the csv file should contain the step "I am a developer"
     And the csv file should contain the step 'I have a step which runs for "1" s'
 
@@ -123,6 +124,23 @@ Feature: Logging step times
     When I run Behat with "--log-step-times" parameter
     Then I should see the step times on the console
     And I should see the message "Step time log has been saved. Open at %temp-dir%/steptimelogger/"
+
+  Scenario: No step times without the --log-step-times parameter
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat
+    Then I should not see any step times
 
   Scenario: Print debug times when the enabled_always config used
     Given I have the configuration:
@@ -276,3 +294,64 @@ Feature: Logging step times
     And the csv file should show a max execution time of at least 0.4 seconds for the step "I do some work"
     And the csv file should show a standard deviation of at least 0.15 seconds for the step "I do some work"
     And the csv file should show the slowest run of the step "I do some work" at "features/feature.feature:5"
+    And the console should show the same rows as the csv file
+
+  Scenario: Count and average the runs of each step
+    Given I have the feature:
+      """
+      Feature: Steps that run more than once
+      Scenario: First
+        Given I am a developer
+        When I have a step which runs for "0.2" s
+      Scenario: Second
+        Given I am a developer
+        When I have a step which runs for "0.2" s
+      Scenario: Third
+        Given I am a developer
+      """
+    And I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'csv'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then the csv file should have the columns:
+      | Average execution Time |
+      | Called count           |
+      | Total Cost             |
+      | Step name              |
+      | Max execution time     |
+      | Standard deviation     |
+      | Slowest at             |
+    And the csv file should show the step "I am a developer" called 3 times
+    And the csv file should show the step 'I have a step which runs for "0.2" s' called 2 times
+    And the csv file should show an average between 0.2 and 0.35 seconds for the step 'I have a step which runs for "0.2" s'
+    And the csv file should show a total cost of the average times the called count for each step
+    And the console should show the same rows as the csv file
+    And the console should show a total of 5 step executions taking at least 0.4 seconds
+
+  Scenario: Reject unknown output types
+    Given I have the configuration:
+      """
+      <?php
+      use Behat\Config\Config;
+      use Behat\Config\Extension;
+      use Behat\Config\Profile;
+      use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\StepTimeLoggerExtension;
+      return (new Config())->withProfile(
+          (new Profile('default'))->withExtension(new Extension(StepTimeLoggerExtension::class, [
+              'output' => ['console', 'xml'],
+          ]))
+      );
+      """
+    When I run Behat with "--log-step-times" parameter
+    Then Behat should fail
+    And I should see the message "Invalid output types: xml. Allowed types: console,csv"
