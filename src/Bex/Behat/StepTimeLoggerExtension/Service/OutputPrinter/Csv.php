@@ -71,12 +71,12 @@ class Csv implements OutputPrinterInterface
 
         foreach ($avgTimes as $stepName => $info) {
             fputcsv($file, [
-                $info['avg_execution_time'],
+                Seconds::format($info['avg_execution_time']),
                 $info['total_executions'],
-                $info['total_cost'],
+                Seconds::format($info['total_cost']),
                 $stepName,
-                $info['max_execution_time'],
-                $info['standard_deviation'],
+                Seconds::format($info['max_execution_time']),
+                Seconds::format($info['standard_deviation']),
                 $info['slowest_at'],
             ], ',', '"', '');
         }

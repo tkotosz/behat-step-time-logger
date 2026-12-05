@@ -93,6 +93,14 @@ The extension reports once per Behat run, after all suites, with the steps of ev
 steps reports nothing. The csv file name contains the time and the process id, so parallel Behat processes each write
 their own file.
 
+What is measured:
+
+- Each step is timed together with its `@BeforeStep` and `@AfterStep` hooks: that's how long the step takes in a run,
+  and hooks often do work for the specific step.
+- Only steps whose definition ran are counted (passed, failed or pending). Skipped steps (after a failed step) and
+  undefined steps are left out, so a `--dry-run` reports nothing.
+- Steps are grouped by their text, so `I wait "1" s` and `I wait "2" s` get a row each.
+
 Example output
 --------------
 
@@ -101,7 +109,7 @@ Example output
 | Average execution Time | Called count | Total Cost | Step name                              | Max execution time | Standard deviation | Slowest at                 |
 +------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
 | 1.73161                | 2            | 3.46322    | I am on page "test-product.html"       | 2.91204            | 1.18043            | features/product.feature:8 |
-| 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price | 0.30817            | 0                  | features/product.feature:9 |
+| 0.30817                | 1            | 0.30817    | I should see "$99,999.00" as the price | 0.30817            | 0.00000            | features/product.feature:9 |
 | 0.05326                | 2            | 0.10652    | I should see "Add to Compare"          | 0.06112            | 0.00786            | features/compare.feature:5 |
 +------------------------+--------------+------------+----------------------------------------+--------------------+--------------------+----------------------------+
 |                        | 5            | 3.87791    | Total                                  |                    |                    |                            |
@@ -114,13 +122,14 @@ Step time log has been saved. Open at /tmp/steptimelogger/step-times-1447580698-
 
 The columns, for each step:
 
-- **Average execution Time**, **Called count** and **Total Cost** (average × count), in seconds
+- **Average execution Time** and **Called count**
+- **Total Cost**: the time spent in all its runs. The steps are listed by this column, highest first.
 - **Max execution time**: its slowest run
 - **Standard deviation**: how much its times differ. A high value means it's much slower in some scenarios than in
   others: check **Slowest at**, the feature file and line of its slowest run.
 
-The last row of the console table is the total: all step executions and the time spent in them. The csv file has the
-same columns, without the total row.
+Times are in seconds, with 5 decimals. The last row of the console table is the total: all step executions and the time
+spent in them. The csv file has the same columns, without the total row.
 
 Upgrading from version 2
 ------------------------
@@ -134,6 +143,11 @@ Upgrading from version 2
   process id: `step-times-<time>-<process id>.csv`.
 - The console table and the csv file have three new columns after the step name: Max execution time, Standard
   deviation and Slowest at. The original columns keep their positions.
+- Skipped and undefined steps are no longer counted as runs of about 0 seconds, which made the averages too low. A
+  `--dry-run` no longer prints a report.
+- The steps are listed by total cost, highest first (they were in the order they first ran).
+- Times always have 5 decimals (`0.00005` instead of `5.0E-5`), and the total cost is the sum of the step's runs
+  instead of the rounded average × the called count.
 
 Development
 -----------

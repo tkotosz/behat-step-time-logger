@@ -5,6 +5,7 @@ namespace Bex\Behat\StepTimeLoggerExtension\Listener;
 use Behat\Behat\EventDispatcher\Event\AfterStepTested;
 use Behat\Behat\EventDispatcher\Event\BeforeStepTested;
 use Behat\Behat\EventDispatcher\Event\StepTested;
+use Behat\Behat\Tester\Result\ExecutedStepResult;
 use Behat\Testwork\EventDispatcher\Event\ExerciseCompleted;
 use Bex\Behat\StepTimeLoggerExtension\ServiceContainer\Config;
 use Bex\Behat\StepTimeLoggerExtension\Service\StepTimeLogger;
@@ -38,8 +39,11 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            StepTested::BEFORE => 'stepStarted',
-            StepTested::AFTER => 'stepFinished',
+            // The step is timed with its @BeforeStep and @AfterStep hooks: hooks often do work for the specific step.
+            // The timer starts after the other listeners of the event (lowest priority) and stops before them
+            // (highest priority), so their work isn't counted.
+            StepTested::BEFORE => ['stepStarted', -1000],
+            StepTested::AFTER => ['stepFinished', 1000],
             // Once per Behat run, after all suites: one report with the steps of every suite
             ExerciseCompleted::AFTER => 'exerciseFinished'
         ];
@@ -51,16 +55,19 @@ final class StepTimeLoggerListener implements EventSubscriberInterface
     public function stepStarted(BeforeStepTested $event)
     {
         if ($this->config->isEnabled()) {
-            $this->stepTimeLogger->logStepStarted($event->getStep()->getText());
+            $this->stepTimeLogger->logStepStarted();
         }
     }
 
     /**
+     * Logs the step if its definition ran (passed, failed or pending). Skipped steps (after a failed step, or all of
+     * them on --dry-run) and undefined steps didn't run, so they would count as runs of about 0 seconds.
+     *
      * @param AfterStepTested $event
      */
     public function stepFinished(AfterStepTested $event)
     {
-        if ($this->config->isEnabled()) {
+        if ($this->config->isEnabled() && $event->getTestResult() instanceof ExecutedStepResult) {
             $this->stepTimeLogger->logStepFinished($event->getStep()->getText(), $this->getLocation($event));
         }
     }

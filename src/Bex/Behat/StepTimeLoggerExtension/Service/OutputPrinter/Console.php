@@ -53,12 +53,12 @@ class Console implements OutputPrinterInterface
         $totalTime = 0;
         foreach ($avgTimes as $stepName => $info) {
             $table->addRow([
-                $info['avg_execution_time'],
+                Seconds::format($info['avg_execution_time']),
                 $info['total_executions'],
-                $info['total_cost'],
+                Seconds::format($info['total_cost']),
                 $stepName,
-                $info['max_execution_time'],
-                $info['standard_deviation'],
+                Seconds::format($info['max_execution_time']),
+                Seconds::format($info['standard_deviation']),
                 $info['slowest_at'],
             ]);
             $totalExecutions += $info['total_executions'];
@@ -67,7 +67,7 @@ class Console implements OutputPrinterInterface
 
         // Last row: all step executions and the total time spent in steps
         $table->addRow(new TableSeparator());
-        $table->addRow(['', $totalExecutions, round($totalTime, 5), 'Total', '', '', '']);
+        $table->addRow(['', $totalExecutions, Seconds::format($totalTime), 'Total', '', '', '']);
 
         $table->render();
     }
