@@ -424,7 +424,7 @@ Feature: Logging step times
     When I run Behat with "--log-step-times --dry-run" parameter
     Then I should not see any step times
 
-  Scenario: Step hooks don't count as step time
+  Scenario: Step hooks count as step time
     Given I have the feature:
       """
       Feature: Slow hooks
@@ -471,7 +471,7 @@ Feature: Logging step times
       );
       """
     When I run Behat with "--log-step-times" parameter
-    Then the csv file should show an average between 0.1 and 0.25 seconds for the step 'I have a step which runs for "0.1" s'
+    Then the csv file should show an average between 0.5 and 0.65 seconds for the step 'I have a step which runs for "0.1" s'
 
   Scenario: List the steps that took the most time first, with times in seconds with 5 decimals
     Given I have the configuration:

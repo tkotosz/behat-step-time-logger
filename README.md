@@ -95,8 +95,8 @@ their own file.
 
 What is measured:
 
-- Each step is timed from the start to the end of its step definition. The `@BeforeStep` and `@AfterStep` hooks are not
-  included.
+- Each step is timed together with its `@BeforeStep` and `@AfterStep` hooks, since hooks often do work for the specific
+  step.
 - Only steps whose definition ran are counted (passed, failed or pending). Skipped steps (after a failed step) and
   undefined steps are left out, so a `--dry-run` reports nothing.
 - Steps are grouped by their text, so `I wait "1" s` and `I wait "2" s` get a row each.
@@ -143,7 +143,6 @@ Upgrading from version 2
   process id: `step-times-<time>-<process id>.csv`.
 - The console table and the csv file have three new columns after the step name: Max execution time, Standard
   deviation and Slowest at. The original columns keep their positions.
-- Step times no longer include the `@BeforeStep` and `@AfterStep` hooks.
 - Skipped and undefined steps are no longer counted as runs of about 0 seconds, which made the averages too low. A
   `--dry-run` no longer prints a report.
 - The steps are listed by total cost, highest first (they were in the order they first ran).
