@@ -95,8 +95,8 @@ their own file.
 
 What is measured:
 
-- Each step is timed together with its `@BeforeStep` and `@AfterStep` hooks, since hooks often do work for the specific
-  step.
+- Each step is timed together with its `@BeforeStep` and `@AfterStep` hooks: that's how long the step takes in a run,
+  and hooks often do work for the specific step.
 - Only steps whose definition ran are counted (passed, failed or pending). Skipped steps (after a failed step) and
   undefined steps are left out, so a `--dry-run` reports nothing.
 - Steps are grouped by their text, so `I wait "1" s` and `I wait "2" s` get a row each.
