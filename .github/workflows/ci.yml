@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  # Weekly run, to notice when a new Behat or Symfony release breaks the extension
+  schedule:
+    - cron: '0 1 * * 6'
 
 permissions:
   contents: read
@@ -21,6 +24,10 @@ jobs:
         # lowest: the oldest versions composer.json allows (Behat 3, Symfony 5.4)
         # highest: the newest versions this PHP version can install (Behat 4 from PHP 8.2)
         dependencies: [lowest, highest]
+        include:
+          # dev: the unreleased development versions, to notice breaking changes before they are released
+          - php: '8.5'
+            dependencies: dev
     steps:
       - uses: actions/checkout@v7
 
@@ -29,6 +36,13 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Allow development versions
+        if: matrix.dependencies == 'dev'
+        run: composer config minimum-stability dev
 
       - name: Install dependencies
         run: composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}

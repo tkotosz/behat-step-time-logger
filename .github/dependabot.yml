@@ -1,0 +1,7 @@
+# Monthly pull requests when the GitHub Actions used in the workflows get new versions
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
