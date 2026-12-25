@@ -45,7 +45,11 @@ jobs:
         run: composer config minimum-stability dev
 
       - name: Install dependencies
-        run: composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+        # GitHub refuses a download now and then (HTTP 429), so a failed install is tried again;
+        # what was already downloaded is kept
+        run: |
+          install() { composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}; }
+          install || { sleep 20; install; } || { sleep 60; install; }
 
       - name: Show the Behat and Symfony versions
         run: composer show | grep -E '^(behat/behat|symfony/dependency-injection) '
