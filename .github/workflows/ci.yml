@@ -44,11 +44,23 @@ jobs:
         if: matrix.dependencies == 'dev'
         run: composer config minimum-stability dev
 
+      # chosen before the install, so that the downloads can be kept under composer.lock's hash
+      - name: Choose the versions
+        run: composer update --no-install --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}
+
+      # what Composer downloads, kept between runs: GitHub refuses downloads when there are too many
+      - name: Keep Composer's downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
       - name: Install dependencies
         # GitHub refuses a download now and then (HTTP 429), so a failed install is tried again;
         # what was already downloaded is kept
         run: |
-          install() { composer update --no-interaction --no-progress ${{ matrix.dependencies == 'lowest' && '--prefer-lowest' || '' }}; }
+          install() { composer install --no-interaction --no-progress; }
           install || { sleep 20; install; } || { sleep 60; install; }
 
       - name: Show the Behat and Symfony versions
